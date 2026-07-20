@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # ========== 前端 ==========
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    # depends_on:
+    #   - backend
+    networks:
+      - nl2sql-network
+    restart: unless-stopped
+
+  # ========== 后端（等你写好后可取消注释启动） ==========
+  # backend:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   ports:
+  #     - "8000:8000"
+  #   environment:
+  #     - DEBUG=True
+  #     - DB_HOST=mysql
+  #     - DB_PORT=3306
+  #     - DB_NAME=nl2sql
+  #     - DB_USER=root
+  #     - DB_PASSWORD=nl2sql123
+  #     - REDIS_HOST=redis
+  #     - REDIS_PORT=6379
+  #     - REDIS_DB=0
+  #   volumes:
+  #     - ./backend:/app
+  #     - static_volume:/app/static
+  #     - media_volume:/app/media
+  #   depends_on:
+  #     mysql:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_started
+  #   networks:
+  #     - nl2sql-network
+  #   restart: unless-stopped
+
+  # ========== MySQL ==========
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: nl2sql123
+      MYSQL_DATABASE: nl2sql
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nl2sql-network
+    restart: unless-stopped
+    profiles:
+      - full
+
+  # ========== Redis ==========
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - nl2sql-network
+    restart: unless-stopped
+    profiles:
+      - full
+
+volumes:
+  mysql_data:
+  redis_data:
+  static_volume:
+  media_volume:
+
+networks:
+  nl2sql-network:
+    driver: bridge

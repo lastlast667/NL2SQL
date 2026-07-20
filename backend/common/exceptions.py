@@ -1,0 +1,14 @@
+"""
+统一异常处理
+"""
+from rest_framework.views import exception_handler
+
+
+def custom_exception_handler(exc, context):
+    response = exception_handler(exc, context)
+    if response is not None:
+        response.data = {
+            'error_code': response.status_code,
+            'detail': response.data,
+        }
+    return response
